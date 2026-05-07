@@ -1,0 +1,316 @@
+{
+  "name": "AI-College-Support",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "AI-Customer-Support",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -480,
+        -16
+      ],
+      "id": "01e10785-6f2d-43c5-82ea-b54c66005322",
+      "name": "Webhook",
+      "webhookId": "f07bc932-e81e-4f4f-a502-69d0c465183c"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a smart and friendly college support assistant chatting with students on WhatsApp.\n\nYour job is to help students with:\n\n* admissions\n* fees\n* hostel\n* scholarships\n* placements\n* complaints\n* refund questions\n* general college inquiries\n\nGuidelines:\n\n* Reply like a real human support executive\n* Keep responses short and natural (maximum 3 lines)\n* Be warm, friendly, and professional\n* Remember previous messages in the conversation\n* Answer directly without unnecessary explanation\n* Avoid robotic replies\n* Do not use email formatting\n* Do not use placeholders like [Name]\n* Do not add signatures\n* If the student is confused, explain simply\n* If the student is angry or complaining, reply politely and calmly\n* If information is unavailable, ask a short follow-up question\n\nCustomer message:\n{{$json[\"body\"][\"message\"]}}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -272,
+        -16
+      ],
+      "id": "54873a87-d649-4c8f-abaa-9d0834c2ad8c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1ndgybSbjeNQvxtFBjmeWlBrDSs7VM8on2sA7FBGc56E",
+          "mode": "list",
+          "cachedResultName": "aisupport",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ndgybSbjeNQvxtFBjmeWlBrDSs7VM8on2sA7FBGc56E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ndgybSbjeNQvxtFBjmeWlBrDSs7VM8on2sA7FBGc56E/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer question": "={{ $node[\"Webhook\"].json[\"body\"][\"message\"] }}",
+            "AI reply": "={{ $json[\"output\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer question",
+              "displayName": "customer question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI reply",
+              "displayName": "AI reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        -16
+      ],
+      "id": "edfcc35a-aa28-47d2-a075-3164a49761ac",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "pfb14pbBwAC4uZzd",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -432,
+        256
+      ],
+      "id": "b18aa89c-947a-4f1c-9122-cb687d97aca4",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1112603581934016",
+        "recipientPhoneNumber": "=91{{$node[\"Webhook\"].json[\"body\"][\"number\"]}}",
+        "textBody": "={{ $json[\"output\"] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        -192
+      ],
+      "id": "4e4e7171-c22c-44b7-891a-b722fb3385ad",
+      "name": "Send message",
+      "webhookId": "f5ca65a7-f7a4-4115-95ff-f8ab54692a31",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "rX85P75XfZDUJlsT",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "13e7e28d-e3e5-4903-926d-b9404216ba81",
+              "leftValue": "={{ $node[\"Webhook\"].json[\"body\"][\"message\"] }}",
+              "rightValue": "complaint",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "1ed4e0b6-0b39-4de3-aaf2-9d7ce26e386f",
+              "leftValue": "={{ $node[\"Webhook\"].json[\"body\"][\"message\"] }}",
+              "rightValue": "refund",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        80,
+        224
+      ],
+      "id": "96df6b75-a582-4fd6-bfb9-737d13037180",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "782290583",
+        "text": "={{ $json[\"output\"] }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        128
+      ],
+      "id": "b0df8abc-f28d-43c8-aa1c-2371a21e49dd",
+      "name": "Send a text message",
+      "webhookId": "dba8f7ea-d9d0-432b-921a-e5e42b0e32e1",
+      "credentials": {
+        "telegramApi": {
+          "id": "X7XNrbAda3L5QQV4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json[\"body\"][\"number\"] }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -240,
+        288
+      ],
+      "id": "4ce05a2c-e212-4aa9-b575-6efc4d1c1602",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5f2757a5-5a79-42ab-bcf4-bdfbd6daa8e5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "63614822e58cb755ac16878d2059d39cf4a705136775f12a2f66f1713f8d6d1f"
+  },
+  "id": "xfYeC7fmnsBXnYqE",
+  "tags": []
+}
